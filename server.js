@@ -55,23 +55,22 @@ const server = http.createServer((req, res) => {
   const { pathname, searchParams } = parseUrl(req.url);
 
   // --- UPTIMEROBOT KEEP-ALIVE ENDPOINT ---
-  // UptimeRobot will ping this every 5 mins. Very light, no DB load.
   if (req.method === 'GET' && (pathname === '/health' || pathname === '/ping' || pathname === '/keep-alive')) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ status: 'ok', time: new Date().toISOString() }));
     return;
   }
 
-  // Serve Live Analytics Dashboard as the root homepage
+  // Serve Live Analytics Dashboard as the root homepage - FIXED: now uses index.html
   if (req.method === 'GET' && pathname === '/') {
-    const filePath = path.join(__dirname, 'dashboard.html');
+    const filePath = path.join(__dirname, 'index.html');
     if (fs.existsSync(filePath)) {
       res.writeHead(200, { 'Content-Type': 'text/html' });
       fs.createReadStream(filePath).pipe(res);
       return;
     } else {
       res.writeHead(404, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ status: 'error', message: 'dashboard.html not found' }));
+      res.end(JSON.stringify({ status: 'error', message: 'index.html not found' }));
       return;
     }
   }
@@ -90,15 +89,16 @@ const server = http.createServer((req, res) => {
     }
   }
 
-  if (req.method === 'GET' && pathname === '/dashboard.html') {
-    const filePath = path.join(__dirname, 'dashboard.html');
+  // FIXED: /dashboard.html and /index.html both now serve index.html (old links still work)
+  if (req.method === 'GET' && (pathname === '/dashboard.html' || pathname === '/index.html')) {
+    const filePath = path.join(__dirname, 'index.html');
     if (fs.existsSync(filePath)) {
       res.writeHead(200, { 'Content-Type': 'text/html' });
       fs.createReadStream(filePath).pipe(res);
       return;
     } else {
       res.writeHead(404, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ status: 'error', message: 'dashboard.html not found' }));
+      res.end(JSON.stringify({ status: 'error', message: 'index.html not found' }));
       return;
     }
   }
@@ -113,6 +113,23 @@ const server = http.createServer((req, res) => {
     } else {
       res.writeHead(404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ status: 'error', message: 'manifest.json not found' }));
+      return;
+    }
+  }
+
+  // FIXED: Serve party logos in /logos/ folder - APC.png, PDP.png etc.
+  if (req.method === 'GET' && pathname.startsWith('/logos/')) {
+    const filePath = path.join(__dirname, pathname);
+    if (!filePath.startsWith(__dirname)) {
+      res.writeHead(403); res.end('Forbidden'); return;
+    }
+    if (fs.existsSync(filePath)) {
+      res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-store, no-cache, must-revalidate' });
+      fs.createReadStream(filePath).pipe(res);
+      return;
+    } else {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ status: 'error', message: 'Logo not found: ' + pathname }));
       return;
     }
   }
@@ -309,8 +326,6 @@ const server = http.createServer((req, res) => {
 
 server.listen(PORT, () => {
   console.log(`Gembu War Room Postgres Backend running on port ${PORT}`);
-  // Self-ping every 4 minutes - backup to UptimeRobot
-  // Set SELF_URL in Render Environment to your full URL, e.g. https://gembu-war-room.onrender.com
   const SELF_URL = process.env.SELF_URL || process.env.RENDER_EXTERNAL_URL;
   if (SELF_URL) {
     setInterval(() => {
