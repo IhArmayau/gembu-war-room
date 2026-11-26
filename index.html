@@ -14,7 +14,7 @@
 body{background:#f6f7f5;color:#111}
 .top{background:#0A1F44;color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #D4A017;position:sticky;top:0;z-index:20}
 .logo-row{display:flex;align-items:center;gap:10px}
-.logo{width:40px;height:40px;border-radius:10px;object-fit:cover;display:block;flex-shrink:0}
+.logo{width:40px;height:40px;border-radius:10px;object-fit:contain;background:#fff;padding:3px;display:block;flex-shrink:0}
 .logo-row b{font-size:15px;line-height:1.1;display:block}
 .logo-row span{font-size:12px;color:#cbd5e1}
 .hero{background:#0A1F44;color:#fff;padding:22px 16px 20px}
@@ -46,7 +46,7 @@ body{background:#f6f7f5;color:#111}
 .bar{height:8px;background:#eee;border-radius:20px;margin-top:6px;overflow:hidden}
 .bar div{height:100%;background:#0A1F44}
 .candidate{display:flex;gap:12px;align-items:center;background:#FFF8E1;padding:12px;border-radius:12px;margin-top:14px;border:1px solid #FDE68A}
-.candidate img{width:56px;height:56px;border-radius:10px;object-fit:cover;border:2px solid #D4A017}
+.candidate img{width:56px;height:56px;border-radius:10px;object-fit:cover;border:2px solid #D4A017;background:#fff}
 .candidate b{font-size:14px}
 .candidate span{font-size:12px;color:#666;display:block}
 .ward-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
@@ -70,10 +70,9 @@ body{background:#f6f7f5;color:#111}
 .show-more{width:100%;padding:12px;background:#f2f3f7;border:1px solid #ddd;border-radius:10px;font-weight:700;color:#0A1F44;cursor:pointer;margin-top:8px;display:block}
 .filter-banner{display:none;background:#FFF8E1;border:1px solid #FDE68A;color:#0A1F44;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:700;margin-top:10px}
 .filter-banner button{background:#0A1F44;color:#fff;border:none;padding:6px 10px;border-radius:8px;margin-left:8px;font-weight:700}
-/* PROFESSIONAL SPLASH SCREEN */
 #splash{position:fixed;inset:0;background:#0A1F44;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .5s ease, visibility .5s}
 #splash.hide{opacity:0;visibility:hidden}
-#splash img{width:128px;height:128px;object-fit:cover;border-radius:50%;border:4px solid #D4A017;box-shadow:0 10px 30px rgba(0,0,0,.4);background:#fff}
+#splash img{width:128px;height:128px;object-fit:contain;background:#fff;border-radius:50%;border:4px solid #D4A017;box-shadow:0 10px 30px rgba(0,0,0,.4);padding:6px}
 #splash .splash-tag{margin-top:18px;background:#D4A017;color:#0A1F44;font-size:11px;font-weight:800;letter-spacing:1.5px;padding:6px 12px;border-radius:20px}
 #splash h1{color:#fff;font-size:30px;line-height:1.05;margin:14px 0 6px;font-weight:900;letter-spacing:.3px}
 #splash p{color:#cbd5e1;font-size:14px;line-height:1.4}
@@ -87,8 +86,6 @@ body{background:#f6f7f5;color:#111}
 </style>
 </head>
 <body>
-
-<!-- PROFESSIONAL SPLASH -->
 <div id="splash">
   <img src="/titong.jpg" alt="Hon. Titong" onerror="this.src='/icon-192.png'">
   <div class="splash-tag">● LIVE • TARABA STATE</div>
@@ -99,12 +96,10 @@ body{background:#f6f7f5;color:#111}
   <div style="margin-top:10px;font-size:12px;color:#cbd5e1;">Loading live results...</div>
   <div class="splash-foot">GEMBU A • GEMBU B • MAYO NDAGA • TITONG</div>
 </div>
-
 <div class="top">
   <div class="logo-row"><img class="logo" src="/icon-192.png" alt="Gembu"><div><b>Gembu Constituency</b><span>State Assembly election results</span></div></div>
   <div style="background:#D4A017;color:#0A1F44;padding:6px 10px;border-radius:20px;font-size:12px;font-weight:700;">● LIVE</div>
 </div>
-
 <div class="hero">
   <div class="live">● LIVE RESULTS • UPDATES EVERY MINUTE</div>
   <h1>Gembu<br>Constituency</h1>
@@ -118,7 +113,6 @@ body{background:#f6f7f5;color:#111}
   <div class="progress"><div id="heroProgressBar"></div></div>
   <div class="progress-text"><span id="heroProgressText">0 / 149 PUs - 0% Reported</span> • <span id="heroLeaderText">Waiting for first result...</span></div>
 </div>
-
 <div class="controls">
   <select id="wardFilter" onchange="onWardDropdownChange()">
     <option value="ALL">All 4 Wards (149 PUs)</option>
@@ -130,7 +124,6 @@ body{background:#f6f7f5;color:#111}
   <button onclick="exportCsv()">Export CSV</button>
   <button onclick="fetchResults()">Refresh</button>
 </div>
-
 <div class="section">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;">
     <div><small>Constituency total</small><h2>Votes by party</h2></div>
@@ -142,14 +135,12 @@ body{background:#f6f7f5;color:#111}
     <div><b>Hon. Abdul-Azeez Sulieman Titong</b><span>APC • Candidate for Member, Gembu Constituency</span><span style="color:#0A1F44;font-weight:700;margin-top:2px;" id="leadText2">Waiting for results...</span></div>
   </div>
 </div>
-
 <div class="section">
   <small>Ward Breakdown</small>
   <h2 style="font-size:18px;margin-top:4px;">Tap a ward to filter results</h2>
   <div class="ward-grid" id="wardSummaryGrid"></div>
   <p style="font-size:11px;color:#888;margin-top:8px;">■ Navy = Leading Party &nbsp; ■ Gold Border = Home Ward (Titong)</p>
 </div>
-
 <div class="section">
   <small>Visual Analytics</small>
   <h2 style="font-size:18px;">Vote Share & Ward Turnout</h2>
@@ -157,7 +148,6 @@ body{background:#f6f7f5;color:#111}
   <div id="wardBarsWrap" style="margin-top:14px;"></div>
   <p id="chartEmpty" style="text-align:center;color:#999;font-size:13px;margin-top:10px;">Charts will appear after first PU is submitted.</p>
 </div>
-
 <div class="section" id="puSection">
   <small>Polling Unit Feed</small>
   <h2 style="font-size:18px;">Polling Unit Feed (149 Total Units)</h2>
@@ -166,9 +156,7 @@ body{background:#f6f7f5;color:#111}
   <input type="text" id="searchInput" onkeyup="filterResults()" placeholder="Search PU Code or Ward Name..." style="width:100%;padding:10px;border:1px solid #ddd;border-radius:10px;margin-top:10px;">
   <div id="resultsAccordionContainer"></div>
 </div>
-
 <div class="footer">Gembu Collation Centre • Data from Accredited Party Agents • Not an Official INEC Declaration • © 2026 • Updated <span id="updated">Just now</span></div>
-
 <div id="imageModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:50;align-items:center;justify-content:center;padding:16px;">
   <div style="background:#fff;border-radius:14px;max-width:600px;width:100%;padding:16px;">
     <div style="display:flex;justify-content:space-between;"><b id="modalPuTitle">EC8A Sheet</b><button onclick="closeModal()">✕</button></div>
@@ -177,31 +165,30 @@ body{background:#f6f7f5;color:#111}
     <div style="text-align:right;margin-top:10px;"><button onclick="closeModal()" style="background:#0a1f44;color:#fff;padding:8px 14px;border-radius:8px;border:none;">Close</button></div>
   </div>
 </div>
-
 <script>
 let cachedGlobalData=[];
 let puVisible = 10;
 let otherPartiesOpen=false;
 const BACKEND_URL=window.location.origin;
 const PARTIES = {
-  'APC':  {name:'All Progressives Congress', logo:'logos/APC.png'},
-  'PDP':  {name:'Peoples Democratic Party', logo:'logos/PDP.png'},
-  'LP':   {name:'Labour Party', logo:'logos/LP.png'},
-  'NNPP': {name:'New Nigeria Peoples Party', logo:'logos/NNPP.png'},
-  'ADC':  {name:'African Democratic Congress', logo:'logos/ADC.png'},
-  'APGA': {name:'All Progressives Grand Alliance', logo:'logos/APGA.png'},
-  'SDP':  {name:'Social Democratic Party', logo:'logos/SDP.png'},
-  'YPP':  {name:'Young Progressives Party', logo:'logos/YPP.png'},
-  'AAC':  {name:'African Action Congress', logo:'logos/AAC.png'},
-  'ADP':  {name:'Action Democratic Party', logo:'logos/ADP.png'},
-  'PRP':  {name:'Peoples Redemption Party', logo:'logos/PRP.png'},
-  'ZLP':  {name:'Zenith Labour Party', logo:'logos/ZLP.png'},
-  'APP':  {name:'Action Peoples Party', logo:'logos/APP.png'},
-  'APM':  {name:'Allied Peoples Movement', logo:'logos/APM.png'},
-  'AA':   {name:'Action Alliance', logo:'logos/AA.png'},
-  'A':    {name:'Accord', logo:'logos/A.png'},
-  'NRM':  {name:'National Rescue Movement', logo:'logos/NRM.png'},
-  'BP':   {name:'Boot Party', logo:'logos/BP.png'},
+  'APC':  {name:'All Progressives Congress', logo:'/logos/APC.png'},
+  'PDP':  {name:'Peoples Democratic Party', logo:'/logos/PDP.png'},
+  'LP':   {name:'Labour Party', logo:'/logos/LP.png'},
+  'NNPP': {name:'New Nigeria Peoples Party', logo:'/logos/NNPP.png'},
+  'ADC':  {name:'African Democratic Congress', logo:'/logos/ADC.png'},
+  'APGA': {name:'All Progressives Grand Alliance', logo:'/logos/APGA.png'},
+  'SDP':  {name:'Social Democratic Party', logo:'/logos/SDP.png'},
+  'YPP':  {name:'Young Progressives Party', logo:'/logos/YPP.png'},
+  'AAC':  {name:'African Action Congress', logo:'/logos/AAC.png'},
+  'ADP':  {name:'Action Democratic Party', logo:'/logos/ADP.png'},
+  'PRP':  {name:'Peoples Redemption Party', logo:'/logos/PRP.png'},
+  'ZLP':  {name:'Zenith Labour Party', logo:'/logos/ZLP.png'},
+  'APP':  {name:'Action Peoples Party', logo:'/logos/APP.png'},
+  'APM':  {name:'Allied Peoples Movement', logo:'/logos/APM.png'},
+  'AA':   {name:'Action Alliance', logo:'/logos/AA.png'},
+  'A':    {name:'Accord', logo:'/logos/A.png'},
+  'NRM':  {name:'National Rescue Movement', logo:'/logos/NRM.png'},
+  'BP':   {name:'Boot Party', logo:'/logos/BP.png'},
 };
 function partyFullName(code){ return (PARTIES[code] && PARTIES[code].name) ? PARTIES[code].name : code; }
 function partyLogoHtml(code){
@@ -351,7 +338,7 @@ function renderDashboard(resultsArray){
       sorted.sort(function(a,b){ return b[1]-a[1]; });
       let lead=sorted.length? sorted[0][0]+' ('+sorted[0][1]+'v)' : 'None';
       let rows='';
-      sorted.forEach(function(e){ rows += '<div style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:6px 8px;border:1px solid #eee;border-radius:6px;"><span style="display:flex;align-items:center;gap:8px;"><img src="'+(PARTIES[e[0]]?PARTIES[e[0]].logo:'')+'" style="width:28px;height:28px;object-fit:contain;" onerror="this.style.display=\'none\'"><span><b>'+e[0]+'</b> <span style="font-size:11px;color:#777;">'+partyFullName(e[0])+'</span></span></span><b style="color:#0A1F44;">'+e[1].toLocaleString()+' votes</b></div>'; });
+      sorted.forEach(function(e){ rows += '<div style="display:flex;justify-content:space-between;align-items:center;background:#fff;padding:6px 8px;border:1px solid #eee;border-radius:6px;"><span style="display:flex;align-items:center;gap:8px;"><img src="'+(PARTIES[e[0]]?PARTIES[e[0]].logo:'')+'" style="width:28px;height:28px;object-fit:contain;background:#fff;" onerror="this.style.display=\'none\'"><span><b>'+e[0]+'</b> <span style="font-size:11px;color:#777;">'+partyFullName(e[0])+'</span></span></span><b style="color:#0A1F44;">'+e[1].toLocaleString()+' votes</b></div>'; });
       let photoBtn = res.photo_url ? '<button onclick="openModal(\''+res.photo_url+'\',\''+res.pu_id+'\')" style="background:#0a1f44;color:#fff;padding:8px 12px;border-radius:8px;border:none;margin-top:8px;">View EC8A Photo</button>' : '<span style="font-size:12px;color:#999;">No EC8A photo</span>';
       out += '<div class="pu" onclick="toggleDropdown('+i+')"><b>PU #'+res.pu_id+' - '+(res.ward||'')+'</b><p>BVAS: '+res.bvas_accredited+' | Total: '+res.total_votes+' (Rej: '+res.rejected_votes+') • Leading: '+lead+'</p><div id="dropdown_'+i+'" class="pu-detail"><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">'+rows+'</div><div style="margin-top:8px;">'+photoBtn+'</div><div style="font-size:11px;color:#888;margin-top:6px;">Logged: '+new Date(res.timestamp).toLocaleTimeString()+'</div></div></div>';
     });
@@ -403,7 +390,6 @@ function renderCharts(parties, wardData, totalVotes){
   }
   document.getElementById('wardBarsWrap').innerHTML=barsHtml;
 }
-// HIDE SPLASH AFTER LOAD
 setTimeout(function(){ var s=document.getElementById('splash'); if(s) s.classList.add('hide'); }, 2000);
 fetchResults();
 setInterval(fetchResults,60000);
