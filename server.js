@@ -2,40 +2,39 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const { neon } = require('@neondatabase/serverless');
 
 const PORT = process.env.PORT || 5000;
-const BACKUP_FILE = path.join(os.tmpdir(), 'gembu_results_backup.json');
+const sql = process.env.DATABASE_URL ? neon(process.env.DATABASE_URL) : null;
 
-let resultsStore = [];
-let nextId = 1;
-
-function loadBackup() {
+async function initDb() {
+  if (!sql) {
+    console.warn('[DB] DATABASE_URL not set; skipping table init');
+    return;
+  }
   try {
-    if (fs.existsSync(BACKUP_FILE)) {
-      const parsed = JSON.parse(fs.readFileSync(BACKUP_FILE, 'utf8'));
-      if (Array.isArray(parsed.results)) {
-        resultsStore = parsed.results;
-        nextId = parsed.nextId || (resultsStore.length + 1);
-      }
-    }
+    await sql`
+      CREATE TABLE IF NOT EXISTS results (
+        id SERIAL PRIMARY KEY,
+        pu_id TEXT,
+        constituency TEXT,
+        ward TEXT,
+        bvas_accredited INT DEFAULT 0,
+        rejected_votes INT DEFAULT 0,
+        scores JSONB DEFAULT '{}',
+        total_votes INT DEFAULT 0,
+        photo_url TEXT,
+        is_over_voting BOOLEAN DEFAULT false,
+        forensic_flags TEXT[] DEFAULT '{}',
+        timestamp TIMESTAMPTZ DEFAULT NOW()
+      );
+    `;
+    console.log('[DB] Table ready');
   } catch (e) {
-    console.warn('[BACKUP] Could not load backup:', e.message);
+    console.error('[DB] Init failed:', e.message);
   }
 }
-
-function saveBackup() {
-  try {
-    fs.writeFileSync(
-      BACKUP_FILE,
-      JSON.stringify({ results: resultsStore, nextId }, null, 2),
-      'utf8'
-    );
-  } catch (e) {
-    console.warn('[BACKUP] Could not save backup:', e.message);
-  }
-}
-
-loadBackup();
+initDb();
 
 const parseUrl = (reqUrl) => {
   const parsed = new URL(reqUrl, `http://localhost:${PORT}`);
@@ -72,26 +71,22 @@ const server = http.createServer((req, res) => {
 
   const { pathname, searchParams } = parseUrl(req.url);
 
-  // --- HEALTH / KEEP-ALIVE ENDPOINT ---
   if (req.method === 'GET' && (pathname === '/health' || pathname === '/ping' || pathname === '/keep-alive')) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ status: 'ok', count: resultsStore.length, time: new Date().toISOString() }));
+    res.end(JSON.stringify({ status: 'ok', time: new Date().toISOString() }));
     return;
   }
 
-  // Serve Live Analytics Dashboard as root homepage
   if (req.method === 'GET' && (pathname === '/' || pathname === '/index.html' || pathname === '/dashboard.html')) {
     serveStaticFile(res, path.join(__dirname, 'index.html'), 'text/html');
     return;
   }
 
-  // Serve Situation Entry Console
   if (req.method === 'GET' && pathname === '/situation-entry.html') {
     serveStaticFile(res, path.join(__dirname, 'situation-entry.html'), 'text/html');
     return;
   }
 
-  // Serve PWA manifest.json
   if (req.method === 'GET' && pathname === '/manifest.json') {
     serveStaticFile(
       res,
@@ -102,7 +97,6 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Serve party logos in /logos/ folder
   if (req.method === 'GET' && pathname.startsWith('/logos/')) {
     const filePath = path.join(__dirname, pathname);
     const ext = path.extname(filePath).toLowerCase();
@@ -111,7 +105,6 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Serve images in main folder (titong.jpg, icon-192.png, etc.)
   if (req.method === 'GET' && /\.(jpg|jpeg|png|webp)$/i.test(pathname)) {
     const filePath = path.join(__dirname, pathname);
     const ext = path.extname(filePath).toLowerCase();
@@ -120,7 +113,6 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Serve temp uploaded EC8A images from /tmp/gembu_uploads if present
   if (req.method === 'GET' && pathname.startsWith('/uploads/')) {
     const safeName = path.basename(pathname);
     const tempUploadPath = path.join(os.tmpdir(), 'gembu_uploads', safeName);
@@ -130,12 +122,15 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // API Endpoint to receive results from Situation Room Console
   if (req.method === 'POST' && pathname === '/submit') {
     let body = [];
     req.on('data', chunk => { body.push(chunk); });
-    req.on('end', () => {
+    req.on('end', async () => {
       try {
+        if (!sql) {
+          throw new Error('DATABASE_URL is not configured');
+        }
+
         const bufferBody = Buffer.concat(body);
         const contentType = req.headers['content-type'] || '';
         let pu_id, constituency, ward, bvas_accredited, total_votes, rejected_votes, scores, photo_url = null;
@@ -231,29 +226,24 @@ const server = http.createServer((req, res) => {
           forensicFlags.push('HIGH_REJECTION_RATE_ANOMALY');
         }
 
-        const record = {
-          id: nextId++,
-          pu_id,
-          constituency,
-          ward,
-          bvas_accredited,
-          rejected_votes,
-          scores: cleanedScores,
-          total_votes: absoluteTotalVotes,
-          photo_url,
-          is_over_voting: isOverVoting,
-          forensic_flags: forensicFlags,
-          timestamp: new Date().toISOString()
-        };
-
-        resultsStore.push(record);
-        saveBackup();
+        const inserted = await sql`
+          INSERT INTO results (
+            pu_id, constituency, ward, bvas_accredited, rejected_votes,
+            scores, total_votes, photo_url, is_over_voting, forensic_flags
+          )
+          VALUES (
+            ${pu_id}, ${constituency}, ${ward}, ${bvas_accredited}, ${rejected_votes},
+            ${JSON.stringify(cleanedScores)}::jsonb, ${absoluteTotalVotes}, ${photo_url},
+            ${isOverVoting}, ${forensicFlags}
+          )
+          RETURNING id
+        `;
 
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({
           status: 'success',
           message: 'Result collated successfully.',
-          record_id: record.id
+          record_id: inserted[0].id
         }));
       } catch (err) {
         console.error('Submission Error:', err);
@@ -262,24 +252,49 @@ const server = http.createServer((req, res) => {
       }
     });
   } else if (req.method === 'GET' && pathname === '/results') {
-    const constituencyQuery = searchParams.get('constituency');
-    const filtered = constituencyQuery
-      ? resultsStore.filter(r => String(r.constituency || '').toLowerCase() === constituencyQuery.toLowerCase())
-      : resultsStore;
+    (async () => {
+      try {
+        if (!sql) {
+          return res.writeHead(500, { 'Content-Type': 'application/json' }).end(
+            JSON.stringify({ status: 'error', message: 'DATABASE_URL is not configured' })
+          );
+        }
+        const constituencyQuery = searchParams.get('constituency');
+        const rows = constituencyQuery
+          ? await sql`SELECT * FROM results WHERE LOWER(constituency) = LOWER(${constituencyQuery}) ORDER BY id ASC`
+          : await sql`SELECT * FROM results ORDER BY id ASC`;
 
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ total_submitting_units: filtered.length, results: filtered }));
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ total_submitting_units: rows.length, results: rows }));
+      } catch (e) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'error', message: e.message }));
+      }
+    })();
   } else if (req.method === 'GET' && pathname === '/export/csv') {
-    const csvHeader = 'ID,PU_ID,Constituency,Ward,BVAS_Accredited,Total_Votes,Rejected,Over_Voting,Photo_URL,Forensic_Flags,Timestamp\n';
-    const csvRows = resultsStore.map(r =>
-      `${r.id},"${r.pu_id}","${r.constituency || 'Gembu'}","${r.ward}",${r.bvas_accredited},${r.total_votes},${r.rejected_votes},${r.is_over_voting},"${r.photo_url || ''}","${(r.forensic_flags || []).join(';')}","${r.timestamp}"`
-    ).join('\n');
+    (async () => {
+      try {
+        if (!sql) {
+          return res.writeHead(500, { 'Content-Type': 'application/json' }).end(
+            JSON.stringify({ status: 'error', message: 'DATABASE_URL is not configured' })
+          );
+        }
+        const rows = await sql`SELECT * FROM results ORDER BY id ASC`;
+        const csvHeader = 'ID,PU_ID,Constituency,Ward,BVAS_Accredited,Total_Votes,Rejected,Over_Voting,Photo_URL,Forensic_Flags,Timestamp\n';
+        const csvRows = rows.map(r =>
+          `${r.id},"${r.pu_id}","${r.constituency || 'Gembu'}","${r.ward}",${r.bvas_accredited},${r.total_votes},${r.rejected_votes},${r.is_over_voting},"${r.photo_url || ''}","${(r.forensic_flags || []).join(';')}","${r.timestamp}"`
+        ).join('\n');
 
-    res.writeHead(200, {
-      'Content-Type': 'text/csv',
-      'Content-Disposition': 'attachment; filename=gembu_constituency_collation.csv'
-    });
-    res.end(csvHeader + csvRows);
+        res.writeHead(200, {
+          'Content-Type': 'text/csv',
+          'Content-Disposition': 'attachment; filename=gembu_constituency_collation.csv'
+        });
+        res.end(csvHeader + csvRows);
+      } catch (e) {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ status: 'error', message: e.message }));
+      }
+    })();
   } else {
     res.writeHead(404, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify({ status: 'error', message: 'Endpoint not found' }));
